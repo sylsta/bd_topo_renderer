@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DlgSettings</class>
+ <widget class="QWidget" name="DlgSettings">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>400</width>
+    <height>200</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>BD Topo Render — Settings</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+
+   <!-- Header label -->
+   <item>
+    <widget class="QLabel" name="lbl_title">
+     <property name="text">
+      <string>BD Topo Render — Settings</string>
+     </property>
+     <property name="styleSheet">
+      <string>font-weight: bold; font-size: 11pt;</string>
+     </property>
+    </widget>
+   </item>
+
+   <!-- Debug mode -->
+   <item>
+    <widget class="QCheckBox" name="opt_debug">
+     <property name="text">
+      <string>Enable debug mode (verbose logging)</string>
+     </property>
+    </widget>
+   </item>
+
+   <!-- Saved version info -->
+   <item>
+    <layout class="QHBoxLayout" name="hLayout_version">
+     <item>
+      <widget class="QLabel" name="lbl_version">
+       <property name="text">
+        <string>Last saved version:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="lbl_version_saved_value">
+       <property name="text">
+        <string>—</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="hSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+
+   <!-- Action buttons -->
+   <item>
+    <layout class="QHBoxLayout" name="hLayout_buttons">
+     <item>
+      <widget class="QPushButton" name="btn_help">
+       <property name="text">
+        <string>Help</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="btn_report">
+       <property name="text">
+        <string>Report a bug</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="btn_reset">
+       <property name="text">
+        <string>Reset to defaults</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="hSpacer2">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+
+   <!-- Vertical spacer -->
+   <item>
+    <spacer name="verticalSpacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+    </spacer>
+   </item>
+
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

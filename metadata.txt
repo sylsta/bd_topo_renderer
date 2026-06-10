@@ -1,0 +1,35 @@
+[general]
+name=BD Topo Render
+description=Generate a QGIS topographic map project from IGN BD TOPO® data (GeoPackage or SHP)
+category=Plugins
+hasProcessingProvider=False
+about=This plugin generates a ready-to-use QGIS topographic map project based on IGN BD TOPO® data.
+    It supports both GeoPackage (single file) and SHP (folder tree) formats.
+    The project is based on Florian Boret's carte topo rendering work (https://github.com/igeofr/qgis3).
+
+    Ce plugin génère un projet QGIS de carte topographique prêt à l'emploi à partir des données IGN BD TOPO®.
+    Il supporte les formats GeoPackage (fichier unique) et SHP (arborescence de dossiers).
+    Le projet est basé sur le travail de rendu carte topo de Florian Boret (https://github.com/igeofr/qgis3).
+
+icon=resources/images/icon.png
+tags=BD TOPO, IGN, topographic map, carte topo, QGIS project
+
+# credits and contact
+author=Sylvain Théry - CNRS - UMR 5281 ART-Dev
+email=sylvain.thery@cnrs.fr
+homepage=https://gitlab.huma-num.fr/sthery/bd-topo-renderer
+repository=https://gitlab.huma-num.fr/sthery/bd-topo-renderer
+tracker=https://gitlab.huma-num.fr/sthery/bd-topo-renderer/-/issues
+
+# QGIS context
+deprecated=False
+experimental=False
+qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
+
+# versioning
+version=0.1.0
+changelog=
+    0.1.0 (2026-06-10)
+        - First release
+        - Support for BD TOPO® GeoPackage and SHP formats
