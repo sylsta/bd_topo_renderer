@@ -47,8 +47,7 @@ zip: clean
 		-x "*.pyc" \
 		-x "*docs/*" \
 		-x "*i18n/*.ts" \
+		-x "*i18n/*.sh" \
 		-x "*Makefile" \
-		-x "*README.md" \
-		-x "*CHANGELOG.md" \
-		-x "*LICENSE"
+
 	@echo "Package built: $(ZIPFILE)"
