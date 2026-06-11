@@ -8,10 +8,15 @@ Presents a simple modal dialog that lets the user:
 1. Choose the BD TOPO® source format (GeoPackage or SHP folder tree) via
    radio buttons.
 2. Browse to the corresponding file or folder.
-3. Click OK to trigger project generation.
+3. Click OK to:
+   a. Choose a save path for the generated project (``.qgz``).
+   b. Generate the project and save it to that path.
+
+The dialog checks that the current QGIS project is empty **before**
+displaying itself. If not, it shows a warning and aborts immediately.
 
 The dialog also restores and persists the last used format and path via
-:class:`~bd_topo_render.toolbelt.preferences.PlgOptionsManager`.
+:class:`~bd_topo_renderer.toolbelt.preferences.PlgOptionsManager`.
 """
 
 # standard library
@@ -23,10 +28,10 @@ from qgis.PyQt import uic
 from qgis.PyQt.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 # project
-from bd_topo_render.__about__ import __title__
-from bd_topo_render.logic.project_generator import BdTopoProjectGenerator, SourceFormat
-from bd_topo_render.toolbelt.log_handler import PlgLogger
-from bd_topo_render.toolbelt.preferences import PlgOptionsManager
+from bd_topo_renderer.__about__ import __title__
+from bd_topo_renderer.logic.project_generator import BdTopoProjectGenerator, SourceFormat
+from bd_topo_renderer.toolbelt.log_handler import PlgLogger
+from bd_topo_renderer.toolbelt.preferences import PlgOptionsManager
 
 # Load UI definition at import time (compatible with both Qt5 and Qt6
 # because we go through qgis.PyQt.uic, not PyQt5/PyQt6 directly).
@@ -44,20 +49,28 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
     """Modal dialog for BD TOPO® source selection and project generation.
 
     The dialog is intentionally lightweight: all generation logic lives
-    in :class:`~bd_topo_render.logic.project_generator.BdTopoProjectGenerator`.
-    The dialog's only responsibilities are:
+    in :class:`~bd_topo_renderer.logic.project_generator.BdTopoProjectGenerator`.
+    The dialog's responsibilities are:
 
+    * Checking that the current QGIS project is empty before showing itself.
     * Rendering the UI and restoring the last saved state.
-    * Validating that the current QGIS project is empty before proceeding.
-    * Collecting user input and delegating to the generator.
-    * Persisting the chosen format and path for the next session.
+    * Collecting user input (source format + path).
+    * On OK: asking the user for a ``.qgz`` save path, then delegating
+      generation and saving to the generator.
+    * Persisting the chosen format and source path for the next session.
 
     Args:
         parent: Qt parent widget, typically ``iface.mainWindow()``.
 
+    Attributes:
+        _project_valid (bool): Set to ``False`` when the current QGIS project
+            is not empty. The caller must check this flag after instantiation
+            and discard the dialog when ``False``.
+
     Examples:
         >>> dlg = BdTopoRenderDialog(parent=iface.mainWindow())
-        >>> dlg.exec()
+        >>> if dlg._project_valid:
+        ...     dlg.exec()
     """
 
     def __init__(self, parent=None) -> None:
@@ -67,6 +80,13 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
 
         self.log = PlgLogger.log
         self._settings = PlgOptionsManager()
+
+        # Guard: project must be empty before the dialog is even shown.
+        # If the check fails, _project_valid is set to False and __init__
+        # returns early. The caller must check this flag and not call exec().
+        self._project_valid = self._check_project_empty()
+        if not self._project_valid:
+            return
 
         # Connect signals
         self.radio_gpkg.toggled.connect(self._on_format_changed)
@@ -81,6 +101,31 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
+
+    def _check_project_empty(self) -> bool:
+        """Verify the current QGIS project is empty.
+
+        If the project contains layers, displays a ``QMessageBox.warning``
+        and returns ``False`` so the caller can abort before calling
+        ``exec()``.
+
+        Returns:
+            bool: ``True`` when the project has no map layers,
+                ``False`` otherwise.
+        """
+        if len(QgsProject.instance().mapLayers()) == 0:
+            return True
+
+        QMessageBox.warning(
+            self.parent(),
+            self.tr("Non-empty project"),
+            self.tr(
+                "The current QGIS project is not empty.\n\n"
+                "Please create a new empty project before using "
+                "BD Topo Render."
+            ),
+        )
+        return False
 
     def _restore_settings(self) -> None:
         """Restore the last saved format and path from ``QgsSettings``.
@@ -100,7 +145,7 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
         self._update_placeholder()
 
     def _save_settings(self) -> None:
-        """Persist the current format and path to ``QgsSettings``."""
+        """Persist the current format and source path to ``QgsSettings``."""
         fmt = self._current_format()
         path = self.lne_path.text().strip()
 
@@ -130,14 +175,40 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
                 self.tr("Select the BD TOPO® SHP root folder…")
             )
 
-    def _project_is_empty(self) -> bool:
-        """Check that the current QGIS project contains no layers.
+    def _ask_save_path(self) -> Path | None:
+        """Open a save dialog for the user to choose the output ``.qgz`` path.
+
+        The dialog is pre-populated with the last used save directory stored
+        in ``QgsSettings`` (key ``last_save_dir``), falling back to the user's
+        home directory.
 
         Returns:
-            bool: ``True`` when the project has no map layers, ``False``
-                otherwise.
+            Path: Absolute path to the chosen ``.qgz`` file, with the
+                extension enforced even if the user omitted it.
+            None: When the user cancels the dialog.
         """
-        return len(QgsProject.instance().mapLayers()) == 0
+        last_save_dir = self._settings.get_value_from_key(
+            "last_save_dir", default=str(Path.home())
+        )
+
+        save_path, _ = QFileDialog.getSaveFileName(
+            self,
+            self.tr("Save BD TOPO® project as…"),
+            last_save_dir,
+            self.tr("QGIS project compressed (*.qgz);;All files (*)"),
+        )
+
+        if not save_path:
+            return None
+
+        path = Path(save_path)
+        if path.suffix.lower() != ".qgz":
+            path = path.with_suffix(".qgz")
+
+        # Persist the chosen directory for next time
+        self._settings.set_value_from_key("last_save_dir", str(path.parent))
+
+        return path
 
     # ------------------------------------------------------------------
     # Slots
@@ -179,33 +250,19 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
             self.lne_path.setText(path)
 
     def _on_accepted(self) -> None:
-        """Validate inputs and run project generation on OK click.
+        """Validate inputs, ask for save path, then generate and save the project.
 
-        Validation steps (in order):
+        Steps performed in order:
 
-        1. Reject if the current QGIS project is not empty (shows a
-           ``QMessageBox`` and does not close the dialog).
-        2. Reject if no path has been entered.
-        3. Reject if the supplied path does not exist.
-
-        On successful validation, delegates to
-        :class:`~bd_topo_render.logic.project_generator.BdTopoProjectGenerator`,
-        persists settings, and closes the dialog.
+        1. Validate that a source path has been entered and exists on disk.
+        2. Ask the user for a ``.qgz`` save path. Abort silently if cancelled.
+        3. Delegate project generation to
+           :class:`~bd_topo_renderer.logic.project_generator.BdTopoProjectGenerator`.
+        4. Save the generated project to the chosen ``.qgz`` path.
+        5. Persist source format and path to ``QgsSettings``.
+        6. Close the dialog on success, or keep it open on failure.
         """
-        # Guard: project must be empty
-        if not self._project_is_empty():
-            QMessageBox.warning(
-                self,
-                self.tr("Non-empty project"),
-                self.tr(
-                    "The current QGIS project is not empty.\n\n"
-                    "Please create a new empty project before using "
-                    "BD Topo Render."
-                ),
-            )
-            return  # keep dialog open
-
-        # Guard: path must be provided
+        # Guard: source path must be provided
         path_str = self.lne_path.text().strip()
         if not path_str:
             QMessageBox.warning(
@@ -215,7 +272,7 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
             )
             return
 
-        # Guard: path must exist on disk
+        # Guard: source path must exist on disk
         source_path = Path(path_str)
         if not source_path.exists():
             QMessageBox.warning(
@@ -227,10 +284,19 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
             )
             return
 
-        # All checks passed — run generation
+        # Ask for the .qgz save destination before doing any work
+        save_path = self._ask_save_path()
+        if save_path is None:
+            # User cancelled the save dialog — do nothing, keep dialog open
+            return
+
+        # Generate the project
         fmt = self._current_format()
         self.log(
-            message=f"Generating project — format: {fmt.value}, path: {source_path}",
+            message=(
+                f"Generating project — format: {fmt.value}, "
+                f"source: {source_path}, destination: {save_path}"
+            ),
             log_level=0,  # Info
         )
 
@@ -240,13 +306,25 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
         )
         success, message = generator.generate()
 
-        if success:
-            self._save_settings()
-            self.accept()
-        else:
+        if not success:
             QMessageBox.critical(
                 self,
                 self.tr("Generation failed"),
                 self.tr("Project generation failed:\n{msg}").format(msg=message),
             )
-            # keep dialog open so the user can correct the input
+            return  # keep dialog open
+
+        # Save the project to the chosen .qgz path
+        saved = QgsProject.instance().write(str(save_path))
+        if not saved:
+            QMessageBox.critical(
+                self,
+                self.tr("Save failed"),
+                self.tr(
+                    "The project was generated but could not be saved to:\n{path}"
+                ).format(path=save_path),
+            )
+            return  # keep dialog open
+
+        self._save_settings()
+        self.accept()

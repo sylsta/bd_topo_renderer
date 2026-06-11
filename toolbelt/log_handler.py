@@ -19,8 +19,8 @@ from qgis.PyQt.QtWidgets import QPushButton, QWidget
 from qgis.utils import iface
 
 # project
-import bd_topo_render.toolbelt.preferences as plg_prefs_hdlr
-from bd_topo_render.__about__ import __title__
+import bd_topo_renderer.toolbelt.preferences as plg_prefs_hdlr
+from bd_topo_renderer.__about__ import __title__
 
 
 # ############################################################################

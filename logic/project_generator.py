@@ -15,10 +15,19 @@ Two source formats are supported:
   ``|layername=`` and ``|subset=`` qualifiers.
 
 * **SHP** (``SourceFormat.SHP``): the user supplies the root directory of the
-  IGN BD TOPO® SHP folder tree (e.g. the folder that contains
-  ``ADMINISTRATIF/``, ``BATI/``, etc.). Every ``<datasource>`` entry is
-  replaced so that the root path points to the supplied folder while retaining
-  the theme sub-folder and file name.
+  IGN BD TOPO® SHP folder tree. Two sub-formats are supported and detected
+  automatically by inspecting the folder structure:
+
+  - **BD TOPO® v3.x**: folders named ``TRANSPORT/``, ``BATI/``, etc.
+    Detected by the presence of a ``TRANSPORT`` subfolder.
+    Uses ``template_shp.qgs``.
+  - **BD TOPO® v2.x**: folders prefixed with letters, e.g.
+    ``A_RESEAU_ROUTIER/``, ``E_BATI/``, etc.
+    Detected by the presence of an ``A_RESEAU_ROUTIER`` subfolder.
+    Uses ``template_shp_v2.qgs``.
+
+  If neither signature folder is found, generation is aborted with an
+  explicit error message.
 
 The substitution operates directly on the XML text of the template file so
 that all layer styles, rendering rules and scale-based visibility settings
@@ -30,14 +39,14 @@ import re
 import tempfile
 from enum import Enum
 from pathlib import Path
-from typing import Optional
 
 # PyQGIS — imported via qgis.PyQt for Qt5/Qt6 compatibility
-from qgis.core import Qgs, QgsProject
+from qgis.core import Qgis, QgsProject
+from qgis.utils import iface
 
 # project
-from bd_topo_render.__about__ import TEMPLATE_GPKG, TEMPLATE_SHP
-from bd_topo_render.toolbelt.log_handler import PlgLogger
+from bd_topo_renderer.__about__ import TEMPLATE_GPKG, TEMPLATE_SHP_V2, TEMPLATE_SHP_V3
+from bd_topo_renderer.toolbelt.log_handler import PlgLogger
 
 
 # ############################################################################
@@ -50,11 +59,27 @@ class SourceFormat(Enum):
 
     Attributes:
         GPKG: Single GeoPackage file (``.gpkg``).
-        SHP: Root folder of the IGN SHP folder tree.
+        SHP: Root folder of the IGN SHP folder tree (v2 or v3,
+            auto-detected).
     """
 
     GPKG = "gpkg"
     SHP = "shp"
+
+
+class ShpVersion(Enum):
+    """Enumeration of detected BD TOPO® SHP folder tree versions.
+
+    Attributes:
+        V3: BD TOPO® v3.x folder layout (``TRANSPORT/``, ``BATI/``, etc.).
+        V2: BD TOPO® v2.x folder layout (``A_RESEAU_ROUTIER/``,
+            ``E_BATI/``, etc.).
+        UNKNOWN: Folder structure not recognised as either v2 or v3.
+    """
+
+    V3 = "v3"
+    V2 = "v2"
+    UNKNOWN = "unknown"
 
 
 # ############################################################################
@@ -82,7 +107,7 @@ class BdTopoProjectGenerator:
 
     Examples:
         >>> from pathlib import Path
-        >>> from bd_topo_render.logic import BdTopoProjectGenerator, SourceFormat
+        >>> from bd_topo_renderer.logic import BdTopoProjectGenerator, SourceFormat
         >>> gen = BdTopoProjectGenerator(
         ...     source_format=SourceFormat.GPKG,
         ...     source_path=Path("/data/BDT_3-5.gpkg"),
@@ -90,14 +115,20 @@ class BdTopoProjectGenerator:
         >>> success, message = gen.generate()
     """
 
+    # Folder name whose presence identifies a BD TOPO® v3.x SHP tree.
+    _SHP_V3_SIGNATURE: str = "TRANSPORT"
+
+    # Folder name whose presence identifies a BD TOPO® v2.x SHP tree.
+    _SHP_V2_SIGNATURE: str = "A_RESEAU_ROUTIER"
+
     # Regex matching a <datasource> element in a QGS XML file.
-    # Group 1 captures everything between the tags.
+    # Group 1 = opening tag, group 2 = content, group 3 = closing tag.
     _RE_DATASOURCE = re.compile(
         r"(<datasource>)(.*?)(</datasource>)", re.DOTALL
     )
 
     # Regex matching a source="..." attribute in a layer-tree-layer element.
-    # Group 1 captures the attribute value.
+    # Group 1 = quote+prefix, group 2 = value, group 3 = closing quote.
     _RE_SOURCE_ATTR = re.compile(
         r'(source=")([^"]*?)(")'
     )
@@ -116,7 +147,8 @@ class BdTopoProjectGenerator:
 
         The pipeline consists of three steps:
 
-        1. Read the bundled QGS template for the selected format.
+        1. Read the bundled QGS template for the selected format
+           (auto-detecting SHP version when applicable).
         2. Substitute all data source references with the user-supplied path.
         3. Write the result to a temporary file and open it in QGIS via
            :class:`qgis.core.QgsProject`.
@@ -127,7 +159,12 @@ class BdTopoProjectGenerator:
                 ``message`` provides a human-readable status description.
         """
         # 1. Select and read template
-        template_path = self._get_template_path()
+        template_path_result = self._get_template_path()
+        if isinstance(template_path_result, tuple):
+            # Error: auto-detection failed
+            return False, template_path_result[1]
+
+        template_path = template_path_result
         self.log(
             message=f"Reading template: {template_path}",
             log_level=Qgis.MessageLevel.Info,
@@ -162,16 +199,76 @@ class BdTopoProjectGenerator:
     # Private helpers
     # ------------------------------------------------------------------
 
-    def _get_template_path(self) -> Path:
-        """Return the path to the bundled QGS template for the current format.
+    def _detect_shp_version(self) -> ShpVersion:
+        """Detect the BD TOPO® SHP version from the folder structure.
+
+        Inspects the immediate sub-directories of :attr:`source_path` for
+        the presence of known signature folders:
+
+        - ``TRANSPORT`` → BD TOPO® v3.x
+        - ``A_RESEAU_ROUTIER`` → BD TOPO® v2.x
+
+        The check is case-insensitive to handle potential casing differences
+        across file systems.
 
         Returns:
-            Path: Absolute path to the template file inside the plugin's
-                ``resources/templates/`` directory.
+            ShpVersion: The detected version, or ``ShpVersion.UNKNOWN`` when
+                neither signature folder is found.
+        """
+        subdirs = {p.name.upper() for p in self.source_path.iterdir() if p.is_dir()}
+
+        if self._SHP_V3_SIGNATURE.upper() in subdirs:
+            self.log(
+                message="SHP folder tree detected as BD TOPO® v3.x.",
+                log_level=Qgis.MessageLevel.Info,
+            )
+            return ShpVersion.V3
+
+        if self._SHP_V2_SIGNATURE.upper() in subdirs:
+            self.log(
+                message="SHP folder tree detected as BD TOPO® v2.x.",
+                log_level=Qgis.MessageLevel.Info,
+            )
+            return ShpVersion.V2
+
+        self.log(
+            message=(
+                f"SHP version not recognised in: {self.source_path}. "
+                f"Expected '{self._SHP_V3_SIGNATURE}' (v3) or "
+                f"'{self._SHP_V2_SIGNATURE}' (v2) subfolder."
+            ),
+            log_level=Qgis.MessageLevel.Warning,
+        )
+        return ShpVersion.UNKNOWN
+
+    def _get_template_path(self) -> Path | tuple[bool, str]:
+        """Return the path to the bundled QGS template for the current format.
+
+        For ``SourceFormat.SHP``, auto-detects the BD TOPO® version by
+        calling :meth:`_detect_shp_version` and returns the matching template.
+
+        Returns:
+            Path: Absolute path to the template file on success.
+            tuple[bool, str]: ``(False, error_message)`` when SHP version
+                detection fails.
         """
         if self.source_format == SourceFormat.GPKG:
             return TEMPLATE_GPKG
-        return TEMPLATE_SHP
+
+        shp_version = self._detect_shp_version()
+
+        if shp_version == ShpVersion.V3:
+            return TEMPLATE_SHP_V3
+        elif shp_version == ShpVersion.V2:
+            return TEMPLATE_SHP_V2
+        else:
+            msg = (
+                "The selected folder does not appear to be a BD TOPO® SHP "
+                "root directory. Expected a subfolder named "
+                f"'{self._SHP_V3_SIGNATURE}' (v3.x) or "
+                f"'{self._SHP_V2_SIGNATURE}' (v2.x)."
+            )
+            return False, msg
 
     def _substitute_paths(self, xml_content: str) -> str:
         """Replace all data source paths in the template XML.
@@ -220,19 +317,15 @@ class BdTopoProjectGenerator:
             Returns:
                 str: Datasource value with updated file path.
             """
-            # Split on the first pipe character to isolate file path
-            # from QGIS-specific qualifiers (layername, subset, etc.)
             parts = match_value.split("|", 1)
             qualifier = f"|{parts[1]}" if len(parts) > 1 else ""
             return f"{gpkg_str}{qualifier}"
 
-        # Replace inside <datasource>...</datasource>
         def sub_datasource(m: re.Match) -> str:
             return m.group(1) + replace_gpkg(m.group(2)) + m.group(3)
 
         xml_content = self._RE_DATASOURCE.sub(sub_datasource, xml_content)
 
-        # Replace inside source="..." attributes (layer-tree-layer)
         def sub_source_attr(m: re.Match) -> str:
             return m.group(1) + replace_gpkg(m.group(2)) + m.group(3)
 
@@ -247,14 +340,15 @@ class BdTopoProjectGenerator:
 
             ./THEME/LAYER_NAME.shp
             ./THEME/LAYER_NAME.shp|subset=...
-            ./THEME/LAYER_NAME.dbf|layername=LAYER_NAME
 
-        All occurrences have their leading ``./`` replaced with the absolute
-        path of the user-supplied root directory. Theme sub-folders, file
-        names and QGIS qualifiers are preserved unchanged.
+        All non-empty occurrences have their leading ``./`` replaced with
+        the absolute path of the user-supplied root directory. Theme
+        sub-folders, file names and QGIS qualifiers are preserved. Empty
+        datasources (sources vides) are left untouched.
 
         Args:
-            xml_content (str): Raw XML content of the SHP QGS template.
+            xml_content (str): Raw XML content of the SHP QGS template
+                (v2 or v3).
 
         Returns:
             str: XML with all SHP paths rooted at the user-supplied folder.
@@ -264,24 +358,27 @@ class BdTopoProjectGenerator:
         def replace_shp(match_value: str) -> str:
             """Replace the leading ``./`` with the absolute root path.
 
+            Empty strings (sources vides) are returned unchanged.
+
             Args:
                 match_value (str): The raw datasource value, e.g.
-                    ``./BATI/BATIMENT.shp``.
+                    ``./E_BATI/BATIMENT.shp``.
 
             Returns:
-                str: Datasource value rooted at the user-supplied directory.
+                str: Datasource value rooted at the user-supplied directory,
+                    or empty string if the input is empty.
             """
+            if not match_value:
+                return match_value
             if match_value.startswith("./"):
                 return f"{root_str}/{match_value[2:]}"
             return match_value
 
-        # Replace inside <datasource>...</datasource>
         def sub_datasource(m: re.Match) -> str:
             return m.group(1) + replace_shp(m.group(2)) + m.group(3)
 
         xml_content = self._RE_DATASOURCE.sub(sub_datasource, xml_content)
 
-        # Replace inside source="..." attributes (layer-tree-layer)
         def sub_source_attr(m: re.Match) -> str:
             return m.group(1) + replace_shp(m.group(2)) + m.group(3)
 
@@ -327,6 +424,7 @@ class BdTopoProjectGenerator:
             pass
 
         if ok:
+            self._center_on_communes()
             msg = "BD Topo Render: project loaded successfully."
             self.log(
                 message=msg,
@@ -342,3 +440,60 @@ class BdTopoProjectGenerator:
                 push=True,
             )
             return False, msg
+
+    def _center_on_communes(self) -> None:
+        """Center the map canvas on the centroid of the COMMUNE layer extent at 1:25 000.
+
+        Searches all loaded layers for a layer whose name matches ``COMMUNE``
+        (case-insensitive). When found, computes the bounding box of all
+        features, derives its centroid, and pans the map canvas to that point
+        at a scale of 1:25 000.
+
+        If no COMMUNE layer is found, or if the layer has no features, the
+        canvas is left unchanged and a warning is logged.
+
+        The centroid is computed from the layer's spatial extent
+        (``QgsVectorLayer.extent()``), which is fast and does not require
+        iterating over features.
+        """
+        if iface is None:
+            self.log(
+                message="No QGIS interface available — skipping canvas centering.",
+                log_level=Qgis.MessageLevel.Warning,
+            )
+            return
+
+        commune_layer = None
+        for layer in QgsProject.instance().mapLayers().values():
+            if layer.name().upper() == "COMMUNE":
+                commune_layer = layer
+                break
+
+        if commune_layer is None:
+            self.log(
+                message="COMMUNE layer not found — canvas centering skipped.",
+                log_level=Qgis.MessageLevel.Warning,
+            )
+            return
+
+        extent = commune_layer.extent()
+        if extent.isEmpty():
+            self.log(
+                message="COMMUNE layer extent is empty — canvas centering skipped.",
+                log_level=Qgis.MessageLevel.Warning,
+            )
+            return
+
+        centroid = extent.center()
+        canvas = iface.mapCanvas()
+        canvas.zoomScale(25000)
+        canvas.setCenter(centroid)
+        canvas.refresh()
+
+        self.log(
+            message=(
+                f"Canvas centered on COMMUNE centroid "
+                f"({centroid.x():.2f}, {centroid.y():.2f}) at 1:25 000."
+            ),
+            log_level=Qgis.MessageLevel.Info,
+        )

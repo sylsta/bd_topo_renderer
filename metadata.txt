@@ -1,5 +1,5 @@
 [general]
-name=BD Topo Render
+name=BD TOPO® Renderer
 description=Generate a QGIS topographic map project from IGN BD TOPO® data (GeoPackage or SHP)
 category=Plugins
 hasProcessingProvider=False

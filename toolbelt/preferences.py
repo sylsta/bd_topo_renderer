@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass, fields
 from qgis.core import Qgis, QgsSettings
 
 # project
-from bd_topo_render.__about__ import __title__, __version__
+from bd_topo_renderer.__about__ import __title__, __version__
 
 # ############################################################################
 # ########## Classes ###############
@@ -39,6 +39,9 @@ class PlgSettingsStructure:
             selected by the user. Defaults to empty string.
         last_shp_dir (str): Absolute path to the last SHP root folder
             selected by the user. Defaults to empty string.
+        last_save_dir (str): Absolute path to the last directory used
+            when saving a generated project (``.qgz``).
+            Defaults to empty string (falls back to home directory).
     """
 
     # global
@@ -49,6 +52,7 @@ class PlgSettingsStructure:
     last_source_format: str = "gpkg"
     last_gpkg_path: str = ""
     last_shp_dir: str = ""
+    last_save_dir: str = ""
 
 
 class PlgOptionsManager:
@@ -104,7 +108,7 @@ class PlgOptionsManager:
             The setting value, or ``None`` if the key is invalid or
             an error occurs.
         """
-        import bd_topo_render.toolbelt.log_handler as log_hdlr
+        import bd_topo_renderer.toolbelt.log_handler as log_hdlr
 
         if not hasattr(PlgSettingsStructure, key):
             log_hdlr.PlgLogger.log(
@@ -121,7 +125,7 @@ class PlgOptionsManager:
         try:
             out_value = settings.value(key=key, defaultValue=default, type=exp_type)
         except Exception as err:
-            import bd_topo_render.toolbelt.log_handler as log_hdlr  # noqa: F811
+            import bd_topo_renderer.toolbelt.log_handler as log_hdlr  # noqa: F811
             log_hdlr.PlgLogger.log(
                 message="Error reading setting '{}': {}".format(key, err)
             )
@@ -142,7 +146,7 @@ class PlgOptionsManager:
         Returns:
             bool: ``True`` if the value was saved, ``False`` otherwise.
         """
-        import bd_topo_render.toolbelt.log_handler as log_hdlr
+        import bd_topo_renderer.toolbelt.log_handler as log_hdlr
 
         if not hasattr(PlgSettingsStructure, key):
             log_hdlr.PlgLogger.log(

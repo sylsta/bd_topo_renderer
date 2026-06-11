@@ -89,7 +89,8 @@ __version_info__: tuple = tuple(
 # Path to bundled QGS templates
 DIR_TEMPLATES: Path = DIR_PLUGIN_ROOT / "resources" / "templates"
 TEMPLATE_GPKG: Path = DIR_TEMPLATES / "template_gpkg.qgs"
-TEMPLATE_SHP: Path = DIR_TEMPLATES / "template_shp.qgs"
+TEMPLATE_SHP_V3: Path = DIR_TEMPLATES / "template_shp.qgs"
+TEMPLATE_SHP_V2: Path = DIR_TEMPLATES / "template_shp_v2.qgs"
 
 
 # ############################################################################
@@ -104,5 +105,6 @@ if __name__ == "__main__":
     print(f"By     : {__author__}")
     print(f"Version: {__version__}")
     print(f"Icon   : {__icon_path__}")
-    print(f"GPKG template : {TEMPLATE_GPKG}")
-    print(f"SHP template  : {TEMPLATE_SHP}")
+    print(f"GPKG template  : {TEMPLATE_GPKG}")
+    print(f"SHP v3 template: {TEMPLATE_SHP_V3}")
+    print(f"SHP v2 template: {TEMPLATE_SHP_V2}")

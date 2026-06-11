@@ -20,15 +20,15 @@ from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import QAction
 
 # project
-from bd_topo_render.__about__ import (
+from bd_topo_renderer.__about__ import (
     DIR_PLUGIN_ROOT,
     __icon_path__,
     __title__,
     __uri_homepage__,
 )
-from bd_topo_render.gui.dlg_main import BdTopoRenderDialog
-from bd_topo_render.gui.dlg_settings import PlgOptionsFactory
-from bd_topo_render.toolbelt.log_handler import PlgLogger
+from bd_topo_renderer.gui.dlg_main import BdTopoRenderDialog
+from bd_topo_renderer.gui.dlg_settings import PlgOptionsFactory
+from bd_topo_renderer.toolbelt.log_handler import PlgLogger
 
 
 # ############################################################################
@@ -192,9 +192,14 @@ class BdTopoRenderPlugin:
     def _open_main_dialog(self) -> None:
         """Instantiate and show the main generation dialog.
 
-        A new :class:`~bd_topo_render.gui.dlg_main.BdTopoRenderDialog` is
+        A new :class:`~bd_topo_renderer.gui.dlg_main.BdTopoRenderDialog` is
         created on each call so that the dialog always opens in a clean state
         with settings freshly loaded from ``QgsSettings``.
+
+        If the current QGIS project is not empty, the dialog constructor
+        displays a warning and sets ``_project_valid`` to ``False``. In that
+        case, ``exec()`` is not called and the dialog is discarded silently.
         """
         self._main_dialog = BdTopoRenderDialog(parent=self.iface.mainWindow())
-        self._main_dialog.exec()
+        if self._main_dialog._project_valid:
+            self._main_dialog.exec()
