@@ -64,7 +64,7 @@ def plugin_metadata_as_dict() -> dict:
 __plugin_md__: dict = plugin_metadata_as_dict()
 
 __author__: str = __plugin_md__.get("general").get("author")
-__copyright__: str = "2026 - {0}, {1}".format(date.today().year, __author__)
+__copyright__: str = f"2026 - {date.today().year}, {__author__}"
 __email__: str = __plugin_md__.get("general").get("email")
 __icon_path__: Path = DIR_PLUGIN_ROOT.resolve() / __plugin_md__.get("general").get("icon")
 __license__: str = "GPLv2+"
@@ -88,8 +88,8 @@ __version_info__: tuple = tuple(
 
 # Path to bundled QGS templates
 DIR_TEMPLATES: Path = DIR_PLUGIN_ROOT / "resources" / "templates"
-TEMPLATE_GPKG: Path = DIR_TEMPLATES / "template_gpkg.qgs"
-TEMPLATE_SHP_V3: Path = DIR_TEMPLATES / "template_shp.qgs"
+TEMPLATE_GPKG: Path = DIR_TEMPLATES / "template_gpkg_v3.qgs"
+TEMPLATE_SHP_V3: Path = DIR_TEMPLATES / "template_shp_v3.qgs"
 TEMPLATE_SHP_V2: Path = DIR_TEMPLATES / "template_shp_v2.qgs"
 
 
