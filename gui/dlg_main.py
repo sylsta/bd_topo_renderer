@@ -304,7 +304,7 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
             source_format=fmt,
             source_path=source_path,
         )
-        success, message = generator.generate()
+        success, message = generator.generate(save_path=save_path)
 
         if not success:
             QMessageBox.critical(
@@ -313,23 +313,6 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
                 self.tr("Project generation failed:\n{msg}").format(msg=message),
             )
             return  # keep dialog open
-
-        # Save the project to the chosen .qgz path
-        saved = QgsProject.instance().write(str(save_path))
-        if not saved:
-            QMessageBox.critical(
-                self,
-                self.tr("Save failed"),
-                self.tr(
-                    "The project was generated but could not be saved to:\n{path}"
-                ).format(path=save_path),
-            )
-            return  # keep dialog open
-
-        # Update the project filename in memory so that the QGIS title bar
-        # reflects the saved path rather than the temporary file name used
-        # during generation.
-        QgsProject.instance().setFileName(str(save_path))
 
         self._save_settings()
         self.accept()

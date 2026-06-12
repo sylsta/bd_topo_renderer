@@ -27,6 +27,7 @@ from bd_topo_renderer.__about__ import (
     __uri_homepage__,
 )
 from bd_topo_renderer.gui.dlg_main import BdTopoRenderDialog
+from bd_topo_renderer.gui.dlg_help import BdTopoHelpDialog
 from bd_topo_renderer.gui.dlg_settings import PlgOptionsFactory
 from bd_topo_renderer.toolbelt.log_handler import PlgLogger
 
@@ -102,9 +103,7 @@ class BdTopoRenderPlugin:
             self.tr("Help"),
             self.iface.mainWindow(),
         )
-        self.action_help.triggered.connect(
-            partial(QDesktopServices.openUrl, QUrl(__uri_homepage__))
-        )
+        self.action_help.triggered.connect(self._open_help_dialog)
 
         # Settings
         self.action_settings = QAction(
@@ -145,9 +144,7 @@ class BdTopoRenderPlugin:
             f"{__title__} — Documentation",
             self.iface.mainWindow(),
         )
-        self.action_help_menu.triggered.connect(
-            partial(QDesktopServices.openUrl, QUrl(__uri_homepage__))
-        )
+        self.action_help_menu.triggered.connect(self._open_help_dialog)
         self.iface.pluginHelpMenu().addAction(self.action_help_menu)
 
     def tr(self, message: str) -> str:
@@ -203,3 +200,13 @@ class BdTopoRenderPlugin:
         self._main_dialog = BdTopoRenderDialog(parent=self.iface.mainWindow())
         if self._main_dialog._project_valid:
             self._main_dialog.exec()
+
+    def _open_help_dialog(self) -> None:
+        """Instantiate and show the user documentation dialog.
+
+        Opens :class:`~bd_topo_renderer.gui.dlg_help.BdTopoHelpDialog` on
+        the index page. The dialog language is resolved automatically from
+        the QGIS locale setting.
+        """
+        dlg = BdTopoHelpDialog(parent=self.iface.mainWindow())
+        dlg.exec()

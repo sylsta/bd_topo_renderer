@@ -36,7 +36,6 @@ defined in the template are preserved without modification.
 
 # standard library
 import re
-import tempfile
 from enum import Enum
 from pathlib import Path
 
@@ -142,7 +141,7 @@ class BdTopoProjectGenerator:
     # Public API
     # ------------------------------------------------------------------
 
-    def generate(self) -> tuple[bool, str]:
+    def generate(self, save_path: Path) -> tuple[bool, str]:
         """Run the full generation pipeline and load the project into QGIS.
 
         The pipeline consists of three steps:
@@ -150,8 +149,13 @@ class BdTopoProjectGenerator:
         1. Read the bundled QGS template for the selected format
            (auto-detecting SHP version when applicable).
         2. Substitute all data source references with the user-supplied path.
-        3. Write the result to a temporary file and open it in QGIS via
-           :class:`qgis.core.QgsProject`.
+        3. Write the result directly to ``save_path`` and open it in QGIS via
+           :class:`qgis.core.QgsProject`, so that the QGIS title bar reflects
+           the correct project name from the start.
+
+        Args:
+            save_path (Path): Absolute path where the generated project will
+                be written (``.qgz`` or ``.qgs``).
 
         Returns:
             tuple[bool, str]: A ``(success, message)`` pair where ``success``
@@ -185,9 +189,9 @@ class BdTopoProjectGenerator:
             self.log(message=msg, log_level=Qgis.MessageLevel.Critical, push=True)
             return False, msg
 
-        # 3. Write to temp file and load in QGIS
+        # 3. Write directly to save_path and load in QGIS
         try:
-            success, message = self._load_project(xml_content)
+            success, message = self._load_project(xml_content, save_path)
         except Exception as err:
             msg = f"Project loading failed: {err}"
             self.log(message=msg, log_level=Qgis.MessageLevel.Critical, push=True)
@@ -473,42 +477,43 @@ class BdTopoProjectGenerator:
 
         return xml_content
 
-    def _load_project(self, xml_content: str) -> tuple[bool, str]:
-        """Write the substituted XML to a temporary file and open it in QGIS.
+    def _load_project(self, xml_content: str, save_path: Path) -> tuple[bool, str]:
+        """Write the substituted XML to the final save path and open it in QGIS.
 
-        The temporary file is written to the system temp directory with a
-        ``.qgs`` suffix. QGIS retains a reference to the loaded project;
-        the temp file is only needed during the load operation.
+        The project is saved as a ``.qgz`` file (a zip archive containing the
+        ``.qgs`` XML). Writing directly to ``save_path`` ensures that QGIS
+        registers the correct filename from the start, so the title bar
+        displays the project name rather than a temporary path.
 
         Args:
             xml_content (str): Fully substituted QGS XML content.
+            save_path (Path): Absolute path where the project file is written.
+                Must have a ``.qgz`` extension.
 
         Returns:
             tuple[bool, str]: ``(True, success_message)`` on success,
                 ``(False, error_message)`` on failure.
         """
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            suffix=".qgs",
-            delete=False,
-        ) as tmp:
-            tmp.write(xml_content)
-            tmp_path = tmp.name
+        import zipfile
+
+        # The inner .qgs filename inside the zip matches the outer .qgz name
+        inner_name = save_path.with_suffix(".qgs").name
+
+        try:
+            with zipfile.ZipFile(save_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(inner_name, xml_content.encode("utf-8"))
+        except OSError as err:
+            msg = f"Cannot write project file to {save_path}: {err}"
+            self.log(message=msg, log_level=Qgis.MessageLevel.Critical, push=True)
+            return False, msg
 
         self.log(
-            message=f"Loading project from temporary file: {tmp_path}",
+            message=f"Loading project from: {save_path}",
             log_level=Qgis.MessageLevel.Info,
         )
 
         project = QgsProject.instance()
-        ok = project.read(tmp_path)
-
-        # Clean up temp file regardless of outcome
-        try:
-            Path(tmp_path).unlink()
-        except OSError:
-            pass
+        ok = project.read(str(save_path))
 
         if ok:
             self._center_on_communes()
