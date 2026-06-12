@@ -338,20 +338,26 @@ class BdTopoProjectGenerator:
 
         The template contains relative paths of the form::
 
-            ./THEME/LAYER_NAME.shp
-            ./THEME/LAYER_NAME.shp|subset=...
+            ./THEME/LAYER_NAME.SHP
+            ./THEME/LAYER_NAME.SHP|subset=...
 
         All non-empty occurrences have their leading ``./`` replaced with
         the absolute path of the user-supplied root directory. Theme
         sub-folders, file names and QGIS qualifiers are preserved. Empty
         datasources (sources vides) are left untouched.
 
+        After path substitution, :meth:`_normalize_shp_extensions` is called
+        to ensure that ``.shp`` and ``.dbf`` extensions in the final paths
+        match the actual case on disk, making the result work regardless of
+        whether the source files use upper- or lower-case extensions.
+
         Args:
             xml_content (str): Raw XML content of the SHP QGS template
                 (v2 or v3).
 
         Returns:
-            str: XML with all SHP paths rooted at the user-supplied folder.
+            str: XML with all SHP paths rooted at the user-supplied folder
+                and file extensions normalised to match disk casing.
         """
         root_str = self.source_path.as_posix()
 
@@ -362,7 +368,7 @@ class BdTopoProjectGenerator:
 
             Args:
                 match_value (str): The raw datasource value, e.g.
-                    ``./E_BATI/BATIMENT.shp``.
+                    ``./E_BATI/BATIMENT.SHP``.
 
             Returns:
                 str: Datasource value rooted at the user-supplied directory,
@@ -381,6 +387,87 @@ class BdTopoProjectGenerator:
 
         def sub_source_attr(m: re.Match) -> str:
             return m.group(1) + replace_shp(m.group(2)) + m.group(3)
+
+        xml_content = self._RE_SOURCE_ATTR.sub(sub_source_attr, xml_content)
+
+        xml_content = self._normalize_shp_extensions(xml_content)
+
+        return xml_content
+
+    def _normalize_shp_extensions(self, xml_content: str) -> str:
+        """Normalise ``.shp`` and ``.dbf`` extensions to match actual disk casing.
+
+        QGIS is case-sensitive regarding file extensions on Linux. The
+        template may contain ``.SHP`` while the data files use ``.shp``, or
+        vice-versa. This method resolves each path that appears in a
+        ``<datasource>`` or ``source=`` context against the file system and
+        replaces the extension with whichever casing actually exists on disk.
+
+        If neither ``.shp`` nor ``.SHP`` (resp. ``.dbf`` / ``.DBF``) is found
+        for a given path, the original casing from the template is preserved
+        and a warning is logged.
+
+        Only absolute paths (i.e. paths that start with the resolved
+        :attr:`source_path`) are processed. Empty datasources and GPKG paths
+        are ignored.
+
+        Args:
+            xml_content (str): XML content after path substitution.
+
+        Returns:
+            str: XML content with file extensions normalised to disk casing.
+        """
+        _EXT_PAIRS = [(".SHP", ".shp"), (".DBF", ".dbf")]
+
+        def resolve_ext(path_str: str) -> str:
+            """Return *path_str* with its file extension corrected to disk casing.
+
+            Splits off any QGIS qualifiers (``|layername=``, ``|subset=``,
+            etc.) before probing the file system, then reattaches them.
+
+            Args:
+                path_str (str): Raw datasource value, e.g.
+                    ``/data/BDT/TRANSPORT/ROUTE.SHP``.
+
+            Returns:
+                str: Same path with extension corrected, or the original
+                    string if the file is not found in either casing.
+            """
+            if not path_str or not path_str.startswith(self.source_path.as_posix()):
+                return path_str
+
+            # Split qualifiers
+            parts = path_str.split("|", 1)
+            file_part = parts[0]
+            qualifier = f"|{parts[1]}" if len(parts) > 1 else ""
+
+            for upper_ext, lower_ext in _EXT_PAIRS:
+                for try_ext in (upper_ext, lower_ext):
+                    if file_part.upper().endswith(upper_ext):
+                        # Try both casings on disk
+                        stem = file_part[: -len(try_ext)]
+                        for ext in (upper_ext, lower_ext):
+                            candidate = Path(stem + ext)
+                            if candidate.exists():
+                                return candidate.as_posix() + qualifier
+
+                        self.log(
+                            message=(
+                                f"SHP file not found in either casing: {file_part}"
+                            ),
+                            log_level=Qgis.MessageLevel.Warning,
+                        )
+                        return path_str  # preserve original
+
+            return path_str
+
+        def sub_datasource(m: re.Match) -> str:
+            return m.group(1) + resolve_ext(m.group(2)) + m.group(3)
+
+        xml_content = self._RE_DATASOURCE.sub(sub_datasource, xml_content)
+
+        def sub_source_attr(m: re.Match) -> str:
+            return m.group(1) + resolve_ext(m.group(2)) + m.group(3)
 
         xml_content = self._RE_SOURCE_ATTR.sub(sub_source_attr, xml_content)
 
@@ -495,5 +582,48 @@ class BdTopoProjectGenerator:
                 f"Canvas centered on COMMUNE centroid "
                 f"({centroid.x():.2f}, {centroid.y():.2f}) at 1:25 000."
             ),
+            log_level=Qgis.MessageLevel.Info,
+        )
+        self._sync_layout_map(canvas)
+
+    def _sync_layout_map(self, canvas) -> None:
+        """Synchronise the layout map item extent with the current canvas extent.
+
+        Looks up the print layout named ``"Export_2500"`` in the current
+        project and sets the extent of its map item ``"Carte 1"`` to match
+        the current map canvas extent, using
+        :meth:`qgis.core.QgsLayoutItemMap.zoomToExtent`.
+
+        This ensures that the print layout reflects the view centered on the
+        COMMUNE layer centroid at 1:25 000.
+
+        If the layout or the map item is not found, a warning is logged and
+        the method returns silently without raising an exception.
+
+        Args:
+            canvas: The QGIS map canvas instance, as returned by
+                ``iface.mapCanvas()``. Its current extent is used to update
+                the layout map item.
+        """
+        layout = QgsProject.instance().layoutManager().layoutByName("Export_25000")
+        if layout is None:
+            self.log(
+                message="Layout 'Export_25000' not found — layout map sync skipped.",
+                log_level=Qgis.MessageLevel.Warning,
+            )
+            return
+
+        map_item = layout.itemById("Carte 1")
+        if map_item is None:
+            self.log(
+                message="Map item 'Carte 1' not found in layout 'Export_25000' — sync skipped.",
+                log_level=Qgis.MessageLevel.Warning,
+            )
+            return
+
+        map_item.zoomToExtent(canvas.extent())
+
+        self.log(
+            message="Layout 'Export_25000' / 'Carte 1' extent synchronised with canvas.",
             log_level=Qgis.MessageLevel.Info,
         )

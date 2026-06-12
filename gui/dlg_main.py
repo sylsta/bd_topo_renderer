@@ -326,5 +326,10 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
             )
             return  # keep dialog open
 
+        # Update the project filename in memory so that the QGIS title bar
+        # reflects the saved path rather than the temporary file name used
+        # during generation.
+        QgsProject.instance().setFileName(str(save_path))
+
         self._save_settings()
         self.accept()
