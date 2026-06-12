@@ -1734,7 +1734,7 @@ def my_form_open(dialog, layer, feature):
                 <category render="true" label="Silo" symbol="10" value="Silo"/>
                 <category render="true" label="Tour, donjon" symbol="11" value="Tour, donjon"/>
                 <category render="true" label="Tribune" symbol="12" value="Tribune"/>
-                <category render="false" label="" symbol="13" value=""/>
+                <category render="false" label="Indéterminé" symbol="13" value=""/>
               </categories>
               <symbols>
                 <symbol clip_to_extent="1" alpha="1" type="fill" name="0">
@@ -2761,7 +2761,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="38" render="true" label="Tour, donjon-Résidentiel" symbol="38" type="string" value="Tour, donjon-Résidentiel"/>
           <category uuid="39" render="true" label="Tribune-Indifférencié" symbol="39" type="string" value="Tribune-Indifférencié"/>
           <category uuid="40" render="true" label="Tribune-Sportif" symbol="40" type="string" value="Tribune-Sportif"/>
-          <category uuid="41" render="false" label="" symbol="41" type="string" value=""/>
+          <category uuid="41" render="false" label="Indéterminé" symbol="41" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="fill" name="0">
@@ -8832,7 +8832,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="6" render="false" label="Eolienne" symbol="6" type="string" value="Eolienne"/>
           <category uuid="7" render="false" label="Phare" symbol="7" type="string" value="Phare"/>
           <category uuid="8" render="false" label="Transformateur" symbol="8" type="string" value="Transformateur"/>
-          <category uuid="9" render="false" label="" symbol="9" type="string" value=""/>
+          <category uuid="9" render="false" label="Indéterminé" symbol="9" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="marker" name="0">
@@ -18351,7 +18351,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="0" render="true" label="Carrière" symbol="0" type="string" value="Carrière"/>
           <category uuid="1" render="true" label="Levée" symbol="1" type="string" value="Levée"/>
           <category uuid="2" render="true" label="Talus" symbol="2" type="string" value="Talus"/>
-          <category uuid="3" render="false" label="" symbol="3" type="string" value=""/>
+          <category uuid="3" render="false" label="Indéterminé" symbol="3" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="line" name="0">
@@ -22435,7 +22435,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="0" render="true" label="Autre point du réseau" symbol="0" type="string" value="Autre point du réseau"/>
           <category uuid="1" render="true" label="Barrière" symbol="1" type="string" value="Barrière"/>
           <category uuid="2" render="true" label="Passage à niveau" symbol="2" type="string" value="Passage à niveau"/>
-          <category uuid="3" render="true" label="" symbol="3" type="string" value=""/>
+          <category uuid="3" render="true" label="Indéterminé" symbol="3" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="marker" name="0">
@@ -24587,7 +24587,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="1" render="true" label="Inconnue" symbol="1" type="string" value="Inconnue"/>
           <category uuid="2" render="true" label="Réservoir d'eau ou château d'eau au sol" symbol="2" type="string" value="Réservoir d'eau ou château d'eau au sol"/>
           <category uuid="3" render="true" label="Réservoir industriel" symbol="3" type="string" value="Réservoir industriel"/>
-          <category uuid="4" render="false" label="" symbol="4" type="string" value=""/>
+          <category uuid="4" render="false" label="Indéterminé" symbol="4" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="fill" name="0">
@@ -29168,7 +29168,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="85" render="true" label="Usine de production d'eau potable" symbol="85" type="string" value="Usine de production d'eau potable"/>
           <category uuid="86" render="true" label="Vestige archéologique" symbol="86" type="string" value="Vestige archéologique"/>
           <category uuid="87" render="true" label="Zone industrielle" symbol="87" type="string" value="Zone industrielle"/>
-          <category uuid="88" render="true" label="" symbol="88" type="string" value=""/>
+          <category uuid="88" render="true" label="Indéterminé" symbol="88" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="marker" name="0">
@@ -36087,7 +36087,7 @@ def my_form_open(dialog, layer, feature):
           <category uuid="2" render="true" label="Tramway" symbol="2" type="string" value="Tramway"/>
           <category uuid="3" render="true" label="Voie de service" symbol="3" type="string" value="Voie de service"/>
           <category uuid="4" render="true" label="Voie ferrée principale" symbol="4" type="string" value="Voie ferrée principale"/>
-          <category uuid="5" render="true" label="" symbol="5" type="string" value=""/>
+          <category uuid="5" render="true" label="Indéterminé" symbol="5" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="line" name="0">
@@ -37253,7 +37253,7 @@ def my_form_open(dialog, layer, feature):
       <renderer-v2 forceraster="0" referencescale="-1" attr="PERSISTANC" enableorderby="0" type="categorizedSymbol" symbollevels="0">
         <categories>
           <category uuid="0" render="true" label="Intermittent" symbol="0" type="string" value="Intermittent"/>
-          <category uuid="1" render="true" label="" symbol="1" type="string" value=""/>
+          <category uuid="1" render="true" label="Indéterminé" symbol="1" type="string" value=""/>
         </categories>
         <symbols>
           <symbol clip_to_extent="1" frame_rate="10" alpha="1" is_animated="0" force_rhr="0" type="line" name="0">
