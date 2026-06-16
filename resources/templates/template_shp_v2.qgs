@@ -182,10 +182,10 @@
       </layer-tree-layer>
           <layer-tree-group expanded="0" checked="Qt::Checked" groupLayer="" name="EQUIPEMENT_DE_TRANSPORT">
       <customproperties><Option/></customproperties>
-      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_aerogare_v2" name="EQUIPEMENT_DE_TRANSPORT_AEROGARE" patch_size="0,0">
+      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="./B_VOIES_FERREES_ET_AUTRES/BATI_REMARQUABLE.SHP|subset=&quot;NATURE&quot; = 'Aérogare'" id="equipement_de_transport_aerogare_v2" name="EQUIPEMENT_DE_TRANSPORT_AEROGARE" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
-      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_aire_repos_v2" name="EQUIPEMENT_DE_TRANSPORT_AIRE_REPOS" patch_size="0,0">
+      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset=&quot;NATURE&quot; = 'Aire de service'" id="equipement_de_transport_aire_repos_v2" name="EQUIPEMENT_DE_TRANSPORT_AIRE_REPOS" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
       <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Checked" legend_exp="" legend_split_behavior="0" source="./B_VOIES_FERREES_ET_AUTRES/AIRE_TRIAGE.SHP" id="equipement_de_transport_aire_triage_v2" name="EQUIPEMENT_DE_TRANSPORT_AIRE_TRIAGE" patch_size="0,0">
@@ -197,7 +197,7 @@
       <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_autre_v2" name="EQUIPEMENT_DE_TRANSPORT_AUTRE" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
-      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_carrefour_v2" name="EQUIPEMENT_DE_TRANSPORT_CARREFOUR" patch_size="0,0">
+      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset=&quot;NATURE&quot; = 'Carrefour'" id="equipement_de_transport_carrefour_v2" name="EQUIPEMENT_DE_TRANSPORT_CARREFOUR" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
       <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Checked" legend_exp="" legend_split_behavior="0" source="./B_VOIES_FERREES_ET_AUTRES/GARE.SHP" id="equipement_de_transport_gare_v2" name="EQUIPEMENT_DE_TRANSPORT_GARE" patch_size="0,0">
@@ -212,10 +212,10 @@
       <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Checked" legend_exp="" legend_split_behavior="0" source="./A_RESEAU_ROUTIER/SURFACE_ROUTE.SHP|subset=&quot;NATURE&quot; = 'Péage'" id="equipement_de_transport_peage_v2" name="EQUIPEMENT_DE_TRANSPORT_PEAGE" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
-      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_port_v2" name="EQUIPEMENT_DE_TRANSPORT_PORT" patch_size="0,0">
+      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset=&quot;NATURE&quot; = 'Port'" id="equipement_de_transport_port_v2" name="EQUIPEMENT_DE_TRANSPORT_PORT" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
-      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_metro_v2" name="EQUIPEMENT_DE_TRANSPORT_METRO" patch_size="0,0">
+      <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset=&quot;NATURE&quot; = 'Station de métro'" id="equipement_de_transport_metro_v2" name="EQUIPEMENT_DE_TRANSPORT_METRO" patch_size="0,0">
         <customproperties><Option/></customproperties>
       </layer-tree-layer>
       <layer-tree-layer providerKey="ogr" expanded="0" checked="Qt::Unchecked" legend_exp="" legend_split_behavior="0" source="" id="equipement_de_transport_tramway_v2" name="EQUIPEMENT_DE_TRANSPORT_TRAMWAY" patch_size="0,0">
@@ -15866,7 +15866,7 @@ def my_form_open(dialog, layer, feature):
         <ymax>43.47939253640417689</ymax>
       </wgs84extent>
       <id>equipement_de_transport_aerogare_v2</id>
-      <datasource></datasource>
+      <datasource>./B_VOIES_FERREES_ET_AUTRES/BATI_REMARQUABLE.SHP|subset="NATURE" = 'Aérogare'</datasource>
       <layername>EQUIPEMENT_DE_TRANSPORT_AEROGARE</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
@@ -16683,7 +16683,7 @@ def my_form_open(dialog, layer, feature):
         <ymax>43.47939253640417689</ymax>
       </wgs84extent>
       <id>equipement_de_transport_aire_repos_v2</id>
-      <datasource></datasource>
+      <datasource>./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset="NATURE" = 'Aire de service'</datasource>
       <layername>EQUIPEMENT_DE_TRANSPORT_AIRE_REPOS</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
@@ -19951,7 +19951,7 @@ def my_form_open(dialog, layer, feature):
         <ymax>43.47939253640417689</ymax>
       </wgs84extent>
       <id>equipement_de_transport_carrefour_v2</id>
-      <datasource></datasource>
+      <datasource>./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset="NATURE" = 'Carrefour'</datasource>
       <layername>EQUIPEMENT_DE_TRANSPORT_CARREFOUR</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
@@ -24036,7 +24036,7 @@ def my_form_open(dialog, layer, feature):
         <ymax>43.47939253640417689</ymax>
       </wgs84extent>
       <id>equipement_de_transport_port_v2</id>
-      <datasource></datasource>
+      <datasource>./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset="NATURE" = 'Port'</datasource>
       <layername>EQUIPEMENT_DE_TRANSPORT_PORT</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
@@ -24853,7 +24853,7 @@ def my_form_open(dialog, layer, feature):
         <ymax>43.47939253640417689</ymax>
       </wgs84extent>
       <id>equipement_de_transport_metro_v2</id>
-      <datasource></datasource>
+      <datasource>./I_ZONE_ACTIVITE/PAI_TRANSPORT.SHP|subset="NATURE" = 'Station de métro'</datasource>
       <layername>EQUIPEMENT_DE_TRANSPORT_METRO</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">

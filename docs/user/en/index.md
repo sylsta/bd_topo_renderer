@@ -17,7 +17,7 @@ The SHP format version is **detected automatically** from the folder structure.
 ## Requirements
 
 - QGIS 3.40 or later (compatible with QGIS 4.x)
-- IGN BD TOPO® data (version 2.x or 3.x), available free of charge from [IGN Géoservices](https://geoservices.ign.fr/bdtopo)
+- IGN BD TOPO® data (version 2.x or 3.x), available free of charge from [cartes.gouv.fr](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO)
 - An **empty** QGIS project before running the plugin
 
 ## Contents
