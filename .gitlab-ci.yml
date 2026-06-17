@@ -20,7 +20,7 @@ sync_with_github:
     - git config --global user.name "GitLab CI"
   script:
     - git clone --mirror git@github.com:sylsta/bd_topo_renderer.git
-    - cd bd-topo-renderer.git
+    - cd bd_topo_renderer.git
     - git remote set-url --push origin git@github.com:sylsta/bd_topo_renderer.git
     - git push --mirror
 
