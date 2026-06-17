@@ -17,9 +17,9 @@ tags=BD TOPO, IGN, topographic map, carte topo, QGIS project
 # credits and contact
 author=Sylvain Théry - CNRS - UMR 5281 ART-Dev
 email=sylvain.thery@cnrs.fr
-homepage=https://gitlab.huma-num.fr/sthery/bd-topo-renderer
-repository=https://gitlab.huma-num.fr/sthery/bd-topo-renderer
-tracker=https://gitlab.huma-num.fr/sthery/bd-topo-renderer/-/issues
+homepage=https://github.com/sylsta/bd_topo_renderer/
+repository=https://github.com/sylsta/bd_topo_renderer/
+tracker=https://github.com/sylsta/bd_topo_renderer/-/issues
 
 # QGIS context
 deprecated=False
