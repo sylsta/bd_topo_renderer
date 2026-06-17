@@ -19,7 +19,7 @@ sync_with_github:
     - git config --global user.email "ci@gitlab.huma-num.fr"
     - git config --global user.name "GitLab CI"
   script:
-    - git clone --mirror git@gitlab.huma-num.fr:sthery/bd_topo_renderer.git
+    - git clone --mirror https://gitlab.huma-num.fr/sthery/bd_topo_renderer.git
     - cd bd_topo_renderer.git
     - git remote set-url --push origin git@github.com:sylsta/bd_topo_renderer.git
     - git push --mirror
