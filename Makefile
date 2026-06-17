@@ -36,7 +36,7 @@ clean:
 
 zip: clean
 	rm -f $(ZIPFILE)
-	cd ..; zip -9r $(ZIPFILE) $(PLUGINNAME) \
+	cd .. ; zip -9r $(ZIPFILE) $(PLUGINNAME) \
 		-x "*.zip" \
 		-x "*.yml" \
 		-x "*.yaml" \
@@ -48,6 +48,7 @@ zip: clean
 		-x "*docs/*" \
 		-x "*i18n/*.ts" \
 		-x "*i18n/*.sh" \
-		-x "*Makefile" \
+		-x "*Makefile"
+	mv $(ZIPFILE) .
 
 	@echo "Package built: $(ZIPFILE)"
