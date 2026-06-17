@@ -4,7 +4,7 @@
 
 - **QGIS** 3.40 ou ultérieur (compatible avec QGIS 4.x)
 - Données **IGN BD TOPO®** version 2.x ou 3.x, disponibles gratuitement sur
-  [IGN Géoservices](https://geoservices.ign.fr/bdtopo)
+  [cartes.gouv.fr](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO)
 
 ## Depuis le dépôt officiel QGIS
 
