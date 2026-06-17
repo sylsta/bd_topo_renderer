@@ -106,7 +106,7 @@ class BdTopoProjectGenerator:
 
     Examples:
         >>> from pathlib import Path
-        >>> from bd_topo_renderer.logic import BdTopoProjectGenerator, SourceFormat
+        >>> from bd_topo_renderer.process import BdTopoProjectGenerator, SourceFormat
         >>> gen = BdTopoProjectGenerator(
         ...     source_format=SourceFormat.GPKG,
         ...     source_path=Path("/data/BDT_3-5.gpkg"),

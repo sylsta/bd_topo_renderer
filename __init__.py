@@ -8,7 +8,7 @@ It must expose a ``classFactory`` function that returns the plugin instance.
 """
 
 # project
-from bd_topo_renderer.plugin_main import BdTopoRenderPlugin
+from bd_topo_renderer.bd_topo_renderer import BdTopoRenderPlugin
 
 
 def classFactory(iface):

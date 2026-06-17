@@ -29,7 +29,7 @@ from qgis.PyQt.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 # project
 from bd_topo_renderer.__about__ import __title__
-from bd_topo_renderer.logic.project_generator import BdTopoProjectGenerator, SourceFormat
+from bd_topo_renderer.process.project_generator import BdTopoProjectGenerator, SourceFormat
 from bd_topo_renderer.toolbelt.log_handler import PlgLogger
 from bd_topo_renderer.toolbelt.preferences import PlgOptionsManager
 
@@ -48,8 +48,8 @@ FORM_CLASS, _ = uic.loadUiType(
 class BdTopoRenderDialog(FORM_CLASS, QDialog):
     """Modal dialog for BD TOPO® source selection and project generation.
 
-    The dialog is intentionally lightweight: all generation logic lives
-    in :class:`~bd_topo_renderer.logic.project_generator.BdTopoProjectGenerator`.
+    The dialog is intentionally lightweight: all generation process lives
+    in :class:`~bd_topo_renderer.process.project_generator.BdTopoProjectGenerator`.
     The dialog's responsibilities are:
 
     * Checking that the current QGIS project is empty before showing itself.
@@ -257,7 +257,7 @@ class BdTopoRenderDialog(FORM_CLASS, QDialog):
         1. Validate that a source path has been entered and exists on disk.
         2. Ask the user for a ``.qgz`` save path. Abort silently if cancelled.
         3. Delegate project generation to
-           :class:`~bd_topo_renderer.logic.project_generator.BdTopoProjectGenerator`.
+           :class:`~bd_topo_renderer.process.project_generator.BdTopoProjectGenerator`.
         4. Save the generated project to the chosen ``.qgz`` path.
         5. Persist source format and path to ``QgsSettings``.
         6. Close the dialog on success, or keep it open on failure.
